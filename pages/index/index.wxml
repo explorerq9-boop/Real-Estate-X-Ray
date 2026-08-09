@@ -1,0 +1,214 @@
+<scroll-view class="page" scroll-y>
+  <view class="shell">
+    <view class="hero">
+      <view class="heroTop">
+        <text class="eyebrow">Real Estate X-Ray</text>
+        <text class="title">房产体检器</text>
+        <text class="subtitle">先选城市，再填房屋。快速看懂贵不贵、值不值、好不好卖。</text>
+      </view>
+      <view class="scoreBox">
+        <view class="scoreHeader">
+          <text class="scoreLabel">综合健康指数</text>
+          <text class="scoreStatus {{healthColor}}">{{healthLabel}}</text>
+        </view>
+        <view class="scoreLine">
+          <text class="score">{{healthScore || '--'}}</text>
+          <text class="scoreUnit">/100</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="section">
+    <view class="sectionHead">
+      <view>
+        <text class="sectionTitle">1. 选择市场</text>
+        <text class="sectionHint">先确定城市大盘，再选择已内置的区县行情。</text>
+      </view>
+      <button class="ghostBtn" bindtap="resetForm">重置</button>
+    </view>
+
+    <view class="choiceCard">
+      <view class="choiceLabel">
+        <text class="choiceTitle">城市</text>
+        <text class="choiceHint">70 城宏观指数</text>
+      </view>
+      <view class="citySearchBox">
+        <input class="citySearchInput" value="{{citySearch}}" placeholder="输入城市名搜索，如 南宁、杭州" bindinput="onCitySearchInput" />
+        <text wx:if="{{citySearch}}" class="citySearchClear" bindtap="clearCitySearch">清空</text>
+      </view>
+      <view wx:if="{{citySearch && citySearchResults.length}}" class="citySearchResults">
+        <view wx:for="{{citySearchResults}}" wx:key="city" class="citySearchItem" data-city="{{item.city}}" bindtap="onQuickCityTap">
+          <text>{{item.city}}</text>
+          <text class="citySearchMeta">环比 {{item.mom}} · 同比 {{item.yoy}}</text>
+        </view>
+      </view>
+      <view wx:if="{{citySearch && !citySearchResults.length}}" class="citySearchEmpty">暂未收录该城市，可清空后从全部城市中选择。</view>
+      <scroll-view class="cityQuickScroll" scroll-x>
+        <view class="cityQuickList">
+          <view wx:for="{{quickCities}}" wx:key="city" class="cityChip {{cityNames[cityIndex] === item.city ? 'cityChipActive' : ''}}" data-city="{{item.city}}" bindtap="onQuickCityTap">{{item.city}}</view>
+        </view>
+      </scroll-view>
+      <view class="choicePicker">
+        <picker mode="selector" range="{{cityNames}}" value="{{cityIndex}}" bindchange="onCityChange">
+          <view class="bigPicker">
+            <text>{{cityNames[cityIndex]}}</text>
+            <text class="pickerHint">全部城市</text>
+          </view>
+        </picker>
+      </view>
+      <view class="macroInfo">
+        <view class="statCell">
+          <text class="statLabel">二手环比</text>
+          <text class="statValue">{{cityStats.mom}}</text>
+        </view>
+        <view class="statCell">
+          <text class="statLabel">二手同比</text>
+          <text class="statValue">{{cityStats.yoy}}</text>
+        </view>
+        <view class="statCell">
+          <text class="statLabel">1-3月平均</text>
+          <text class="statValue">{{cityStats.avg}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="choiceCard">
+      <view class="choiceLabel">
+        <text class="choiceTitle">区县</text>
+        <text class="choiceHint">{{districtPresetLabel}}</text>
+      </view>
+      <view wx:if="{{hasDistrictPresets}}" class="choicePicker">
+        <picker mode="selector" range="{{districtNames}}" value="{{districtIndex}}" bindchange="onDistrictChange">
+          <view class="bigPicker">{{districtNames[districtIndex]}}</view>
+        </picker>
+      </view>
+      <view wx:else class="lockedBox">
+        <text>该城市暂未内置区县行情参考。可继续用城市大盘 + 手动房屋数据测算。</text>
+      </view>
+      <view wx:if="{{hasDistrictPresets}}" class="areaRow">
+        <text class="areaLabel">建筑面积</text>
+        <input class="input areaInput" type="number" value="{{form.areaSize}}" data-field="areaSize" bindinput="onAreaInput" />
+        <text class="areaUnit">㎡</text>
+      </view>
+      <text wx:if="{{hasDistrictPresets}}" class="info compactInfo">{{districtInfo}}</text>
+      <view wx:if="{{hasDistrictPresets}}" class="mapBtnWrap">
+        <button class="mapBtn" bindtap="openPriceMap">🗺️ 查看全市房价热力图</button>
+      </view>
+    </view>
+
+    <view class="advancedToggle" bindtap="toggleMarketAdvanced">
+      <text>宏观估算参数</text>
+      <text>{{showMarketAdvanced ? '收起' : '展开'}}</text>
+    </view>
+    <view wx:if="{{showMarketAdvanced}}" class="advancedPanel">
+      <label class="switchRow">
+        <switch checked="{{useAutoMacro}}" bindchange="onAutoMacroChange" color="#0f766e" />
+        <text>使用城市内置宏观估算</text>
+      </label>
+      <view class="twoCols">
+        <view class="field">
+          <text class="label">城市挂牌库存指数</text>
+          <input class="input {{useAutoMacro ? 'readonly' : ''}}" disabled="{{useAutoMacro}}" type="number" value="{{form.cityListings}}" data-field="cityListings" bindinput="onNumberInput" />
+        </view>
+        <view class="field">
+          <text class="label">城市月均去化指数</text>
+          <input class="input {{useAutoMacro ? 'readonly' : ''}}" disabled="{{useAutoMacro}}" type="number" value="{{form.citySales}}" data-field="citySales" bindinput="onNumberInput" />
+        </view>
+      </view>
+      <text class="source">数据口径：国家统计局 2026 年 4 月 70 城二手住宅价格指数；流通率为指数化估算，可手动覆盖。</text>
+    </view>
+    </view>
+
+    <view class="section">
+    <view class="sectionHead">
+      <view>
+        <text class="sectionTitle">2. 填写房屋</text>
+        <text class="sectionHint">区县行情可辅助估算总价；收入、租金和小区挂牌数据仍可手动修正。</text>
+      </view>
+    </view>
+
+    <view class="formCard">
+      <view class="formHeader">
+        <text class="groupTitle">核心数据</text>
+        <text class="formHint">必填</text>
+      </view>
+      <view class="field">
+        <text class="label">家庭年收入（万元）</text>
+        <input class="input" type="digit" value="{{form.income}}" data-field="income" bindinput="onNumberInput" />
+      </view>
+      <view class="field">
+        <text class="label">房屋总价（万元）</text>
+        <input class="input" type="digit" value="{{form.price}}" data-field="price" bindinput="onNumberInput" />
+      </view>
+      <view class="field">
+        <text class="label">预计月租金（元）</text>
+        <input class="input" type="number" value="{{form.rent}}" data-field="rent" bindinput="onNumberInput" />
+      </view>
+    </view>
+
+    <view class="advancedToggle" bindtap="toggleCommunityAdvanced">
+      <text>小区挂牌数据</text>
+      <text>{{showCommunityAdvanced ? '收起' : '手动填写'}}</text>
+    </view>
+    <view wx:if="{{showCommunityAdvanced}}" class="advancedPanel">
+      <text class="manualNotice">小区总户数和在售挂牌数通常没有稳定公开接口，当前不做系统预置。建议在贝壳、链家、安居客等房源平台搜索小区名后，自行填写“二手房在售套数”和小区总户数；不同平台口径可能不同，结果仅作参考。</text>
+      <view class="twoCols">
+        <view class="field">
+          <text class="label">小区总户数（套）</text>
+          <input class="input" type="number" value="{{form.totalUnits}}" data-field="totalUnits" bindinput="onNumberInput" />
+        </view>
+        <view class="field">
+          <text class="label">在售挂牌数（套）</text>
+          <input class="input" type="number" value="{{form.listingUnits}}" data-field="listingUnits" bindinput="onNumberInput" />
+        </view>
+      </view>
+    </view>
+    </view>
+
+    <view class="sectionHead resultHead">
+    <view>
+      <text class="sectionTitle">3. 查看体检</text>
+      <text class="sectionHint">绿色偏安全，黄色需谨慎，红色代表压力较大。</text>
+    </view>
+    </view>
+
+    <view class="metrics">
+    <view wx:for="{{metrics}}" wx:key="key" class="metric card border-{{item.color}}">
+      <view class="metricHead">
+        <view>
+          <text class="metricTitle">{{item.title}}</text>
+          <text class="metricSub">{{item.sub}}</text>
+        </view>
+        <text class="badge badge-{{item.color}}">{{item.label}}</text>
+      </view>
+      <view class="valueRow">
+        <text class="value color-{{item.color}}">{{item.value}}</text>
+        <text class="unit">{{item.unit}}</text>
+      </view>
+      <text class="note">{{item.note}}</text>
+    </view>
+    </view>
+
+    <view class="card report">
+    <view class="sectionHead">
+      <view>
+        <text class="sectionTitle">体检结论</text>
+        <text class="summary">{{summaryText}}</text>
+      </view>
+      <button class="primaryBtn" bindtap="saveSnapshot">保存</button>
+    </view>
+
+    <view class="historyHead">
+      <text class="historyTitle">历史记录</text>
+      <text class="clear" bindtap="clearHistory">清空</text>
+    </view>
+    <view wx:if="{{history.length === 0}}" class="empty">暂无历史记录</view>
+    <view wx:for="{{history}}" wx:key="date" class="historyItem">
+      <text class="historyMain">{{item.healthScore}}分 · {{item.label}}</text>
+      <text class="historyMeta">{{item.date}}</text>
+      <text class="historyMeta">收入比 {{item.pir}} / 租售比 {{item.rpr}} / 挂牌率 {{item.lr}} / 流通 {{item.cr}}月</text>
+    </view>
+    </view>
+
+  </view>
+</scroll-view>

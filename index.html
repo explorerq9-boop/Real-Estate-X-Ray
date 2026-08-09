@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>房产体检器 - 核心数据分析</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'Microsoft YaHei', 'sans-serif']
+          },
+          boxShadow: {
+            soft: '0 18px 60px rgba(15, 23, 42, 0.08)',
+            card: '0 10px 30px rgba(15, 23, 42, 0.07)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background:
+        radial-gradient(circle at 12% 8%, rgba(45, 212, 191, 0.16), transparent 28rem),
+        radial-gradient(circle at 88% 10%, rgba(59, 130, 246, 0.13), transparent 30rem),
+        linear-gradient(180deg, #f8fafc 0%, #eef4f8 100%);
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      margin: 0;
+    }
+
+    .metric-card {
+      transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 38px rgba(15, 23, 42, 0.1);
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-900">
+  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <header class="mb-6 overflow-hidden rounded-[1.75rem] border border-white/70 bg-white/82 p-6 shadow-soft backdrop-blur md:p-8">
+      <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p class="mb-2 text-sm font-semibold text-teal-700">Real Estate Valuation X-Ray</p>
+          <h1 class="text-3xl font-black tracking-normal text-slate-950 md:text-5xl">房产体检器 - 核心数据分析</h1>
+          <p class="mt-3 max-w-3xl text-base leading-7 text-slate-600">
+            用房价收入比、租售比、挂牌压力和城市流通速度，把一套房从“贵不贵、值不值、好不好卖”拆成可判断的数据面板。
+          </p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-slate-950 px-5 py-4 text-white">
+          <p class="text-xs font-medium text-slate-300">综合健康指数</p>
+          <div class="mt-1 flex items-end gap-2">
+            <span id="healthScore" class="text-4xl font-black">--</span>
+            <span class="mb-1 text-sm text-slate-300">/ 100</span>
+          </div>
+          <p id="healthLabel" class="mt-1 text-sm font-semibold text-teal-200">等待输入</p>
+        </div>
+      </div>
+    </header>
+
+    <section class="grid gap-6 lg:grid-cols-[0.88fr_1.12fr]">
+      <aside class="rounded-[1.5rem] border border-white/70 bg-white/88 p-5 shadow-soft backdrop-blur md:p-6">
+        <div class="mb-5 flex items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-black text-slate-950">输入参数</h2>
+            <p class="mt-1 text-sm text-slate-500">修改任意数值，右侧诊断会实时刷新。</p>
+          </div>
+          <button id="resetBtn" class="rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50">
+            重置
+          </button>
+        </div>
+
+        <form id="valuationForm" class="space-y-5">
+          <fieldset class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+            <legend class="px-1 text-sm font-black text-slate-800">财务数据</legend>
+            <div class="mt-3 grid gap-4">
+              <label class="block">
+                <span class="mb-1.5 block text-sm font-bold text-slate-700">家庭年收入 <span class="font-medium text-slate-400">万元</span></span>
+                <input id="income" type="number" min="0" step="0.1" value="15" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold outline-none ring-teal-500/20 transition focus:border-teal-500 focus:ring-4" />
+              </label>
+              <label class="block">
+                <span class="mb-1.5 block text-sm font-bold text-slate-700">房屋总价 <span class="font-medium text-slate-400">万元</span></span>
+                <input id="price" type="number" min="0" step="0.1" value="90" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold outline-none ring-teal-500/20 transition focus:border-teal-500 focus:ring-4" />
+              </label>
+              <label class="block">
+                <span class="mb-1.5 block text-sm font-bold text-slate-700">预计月租金 <span class="font-medium text-slate-400">元</span></span>
+                <input id="rent" type="number" min="0" step="50" value="2000" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold outline-none ring-teal-500/20 transition focus:border-teal-500 focus:ring-4" />
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+            <legend class="px-1 text-sm font-black text-slate-800">小区数据</legend>
+            <div class="mt-3 grid gap-4">
+              <label class="block">
+                <span class="mb-1.5 block text-sm font-bold text-slate-700">南宁区县预设 <span class="font-medium text-slate-400">可选</span></span>
+                <select id="nanningDistrictSelect" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold outline-none ring-teal-500/20 transition focus:border-teal-500 focus:ring-4"></select>
+              </label>
+              <label class="block">
+                <span class="mb-1.5 block text-sm font-bold text-slate-700">建筑面积 <span class="font-medium text-slate-400">㎡，用于区县预估总价/租金</span></span>
+                <input id="areaSize" type="number" min="0" step="1" value="90" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold outline-none ring-teal-500/20 transition focus:border-teal-500 focus:ring-4" />
+              </label>
+              <div id="districtInfo" class="rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm leading-6 text-slate-700">
+                选择区县后，可自动带入区域均价、估算总价、估算月租金和区域挂牌数量参考。
+              </div>
+            </div>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+              <label class="block">
+                <span class="mb-1.5 block text-sm font-bold text-slate-700">小区总户数 <span class="font-medium text-slate-400">套</span></span>
+                <input id="totalUnits" type="number" min="0" step="1" value="1000" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold outline-none ring-teal-500/20 transition focus:border-teal-500 focus:ring-4" />
+              </label>
+              <label class="block">
+                <span class="mb-1.5 block text-sm font-bold text-slate-700">在售挂牌数 <span class="font-medium text-slate-400">套</span></span>
+                <input id="listingUnits" type="number" min="0" step="1" value="50" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold outline-none ring-teal-500/20 transition focus:border-teal-500 focus:ring-4" />
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+            <legend class="px-1 text-sm font-black text-slate-800">宏观大盘</legend>
+            <div class="mt-3 grid gap-4">
+              <label class="block">
+                <span class="mb-1.5 block text-sm font-bold text-slate-700">城市选择 <span class="font-medium text-slate-400">内置 70 城近月数据</span></span>
+                <select id="citySelect" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold outline-none ring-teal-500/20 transition focus:border-teal-500 focus:ring-4"></select>
+              </label>
+              <div class="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
+                <div class="grid gap-2 text-sm text-slate-700 sm:grid-cols-3">
+                  <p>二手环比：<strong id="cityMom" class="text-slate-950">--</strong></p>
+                  <p>二手同比：<strong id="cityYoy" class="text-slate-950">--</strong></p>
+                  <p>1-3月平均：<strong id="cityAvg" class="text-slate-950">--</strong></p>
+                </div>
+                <p id="citySource" class="mt-2 text-xs leading-5 text-slate-500">数据源：<a class="font-bold text-blue-700 underline decoration-blue-300 underline-offset-2" href="https://www.stats.gov.cn/sj/zxfb/202604/t20260416_1963320.html" target="_blank" rel="noreferrer">国家统计局 2026 年 3 月 70 城二手住宅销售价格指数</a>。挂牌/去化为基于价格指数的估算口径，可手动覆盖。</p>
+              </div>
+              <label class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+                <input id="useAutoMacro" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
+                <span class="text-sm font-bold text-slate-700">使用城市内置宏观估算</span>
+              </label>
+            </div>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+              <label class="block">
+                <span class="mb-1.5 block text-sm font-bold text-slate-700">城市挂牌库存指数 <span class="font-medium text-slate-400">估算</span></span>
+                <input id="cityListings" type="number" min="0" step="1" value="10000" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold outline-none ring-teal-500/20 transition focus:border-teal-500 focus:ring-4" />
+              </label>
+              <label class="block">
+                <span class="mb-1.5 block text-sm font-bold text-slate-700">城市月均去化指数 <span class="font-medium text-slate-400">估算</span></span>
+                <input id="citySales" type="number" min="0" step="1" value="2000" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold outline-none ring-teal-500/20 transition focus:border-teal-500 focus:ring-4" />
+              </label>
+            </div>
+          </fieldset>
+        </form>
+      </aside>
+
+      <section class="space-y-6">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <article class="metric-card rounded-[1.4rem] border bg-white p-5 shadow-card" id="cardPIR">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-base font-black text-slate-900">房价收入比</h3>
+                <p class="mt-1 text-sm text-slate-500">房屋总价 / 家庭年收入</p>
+              </div>
+              <span id="pirBadge" class="rounded-full px-3 py-1 text-xs font-black">--</span>
+            </div>
+            <div class="mt-6 flex items-baseline gap-2">
+              <span id="pirValue" class="text-5xl font-black text-slate-950">--</span>
+              <span class="text-sm font-bold text-slate-400">倍</span>
+            </div>
+            <p id="pirNote" class="mt-4 text-sm leading-6 text-slate-600">--</p>
+          </article>
+
+          <article class="metric-card rounded-[1.4rem] border bg-white p-5 shadow-card" id="cardRPR">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-base font-black text-slate-900">房价租售比</h3>
+                <p class="mt-1 text-sm text-slate-500">总价折算为多少个月租金</p>
+              </div>
+              <span id="rprBadge" class="rounded-full px-3 py-1 text-xs font-black">--</span>
+            </div>
+            <div class="mt-6 flex items-baseline gap-2">
+              <span id="rprValue" class="text-5xl font-black text-slate-950">--</span>
+              <span class="text-sm font-bold text-slate-400">个月</span>
+            </div>
+            <p id="rprNote" class="mt-4 text-sm leading-6 text-slate-600">--</p>
+          </article>
+
+          <article class="metric-card rounded-[1.4rem] border bg-white p-5 shadow-card" id="cardLR">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-base font-black text-slate-900">小区挂牌率</h3>
+                <p class="mt-1 text-sm text-slate-500">在售挂牌数 / 小区总户数</p>
+              </div>
+              <span id="lrBadge" class="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-700">观察指标</span>
+            </div>
+            <div class="mt-6 flex items-baseline gap-2">
+              <span id="lrValue" class="text-5xl font-black text-slate-950">--</span>
+            </div>
+            <p class="mt-4 text-sm leading-6 text-slate-600">反映小区抛售情绪。数值越高，说明同一小区里主动出售的房源越密集。</p>
+          </article>
+
+          <article class="metric-card rounded-[1.4rem] border bg-white p-5 shadow-card" id="cardCR">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-base font-black text-slate-900">房产流通率</h3>
+                <p class="mt-1 text-sm text-slate-500">城市挂牌库存 / 月均去化</p>
+              </div>
+              <span id="crBadge" class="rounded-full px-3 py-1 text-xs font-black">--</span>
+            </div>
+            <div class="mt-6 flex items-baseline gap-2">
+              <span id="crValue" class="text-5xl font-black text-slate-950">--</span>
+              <span class="text-sm font-bold text-slate-400">个月</span>
+            </div>
+            <p id="crNote" class="mt-4 text-sm leading-6 text-slate-600">--</p>
+          </article>
+        </div>
+
+        <section class="rounded-[1.5rem] border border-white/70 bg-white/88 p-5 shadow-soft backdrop-blur md:p-6">
+          <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+            <div>
+              <h2 class="text-xl font-black text-slate-950">体检结论</h2>
+              <p id="summaryText" class="mt-2 max-w-3xl text-sm leading-7 text-slate-600">--</p>
+            </div>
+            <button id="saveBtn" class="rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white shadow-card transition hover:bg-slate-800">
+              保存本次结果
+            </button>
+          </div>
+          <div class="mt-5">
+            <div class="mb-2 flex items-center justify-between">
+              <h3 class="text-sm font-black text-slate-800">历史记录</h3>
+              <button id="clearHistoryBtn" class="text-xs font-bold text-slate-400 transition hover:text-red-500">清空</button>
+            </div>
+            <div id="historyList" class="grid gap-2"></div>
+          </div>
+        </section>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const cityMarketData = [
+      { city: '北京', mom: 100.6, yoy: 91.7, avg: 93.1 }, { city: '天津', mom: 99.5, yoy: 95.8, avg: 96.4 },
+      { city: '石家庄', mom: 99.2, yoy: 95.4, avg: 96.0 }, { city: '太原', mom: 99.2, yoy: 94.1, avg: 94.7 },
+      { city: '呼和浩特', mom: 99.5, yoy: 95.3, avg: 95.8 }, { city: '沈阳', mom: 99.2, yoy: 95.1, avg: 95.6 },
+      { city: '大连', mom: 99.5, yoy: 95.3, avg: 96.3 }, { city: '长春', mom: 99.7, yoy: 93.2, avg: 93.8 },
+      { city: '哈尔滨', mom: 99.8, yoy: 93.9, avg: 94.4 }, { city: '上海', mom: 100.3, yoy: 95.2, avg: 96.6 },
+      { city: '南京', mom: 99.9, yoy: 94.0, avg: 94.3 }, { city: '杭州', mom: 100.4, yoy: 93.8, avg: 95.2 },
+      { city: '宁波', mom: 99.2, yoy: 94.2, avg: 95.0 }, { city: '合肥', mom: 99.4, yoy: 92.7, avg: 93.5 },
+      { city: '福州', mom: 99.5, yoy: 91.7, avg: 92.3 }, { city: '厦门', mom: 99.4, yoy: 91.8, avg: 92.5 },
+      { city: '南昌', mom: 99.7, yoy: 94.2, avg: 94.7 }, { city: '济南', mom: 99.4, yoy: 94.0, avg: 94.4 },
+      { city: '青岛', mom: 99.2, yoy: 94.2, avg: 95.1 }, { city: '郑州', mom: 99.3, yoy: 93.4, avg: 93.8 },
+      { city: '武汉', mom: 99.0, yoy: 92.5, avg: 93.1 }, { city: '长沙', mom: 99.6, yoy: 94.1, avg: 94.7 },
+      { city: '广州', mom: 99.8, yoy: 93.1, avg: 93.6 }, { city: '深圳', mom: 99.6, yoy: 92.9, avg: 94.2 },
+      { city: '南宁', mom: 99.8, yoy: 95.6, avg: 96.0 }, { city: '海口', mom: 99.4, yoy: 94.4, avg: 95.1 },
+      { city: '重庆', mom: 99.0, yoy: 95.1, avg: 95.7 }, { city: '成都', mom: 99.3, yoy: 96.3, avg: 97.0 },
+      { city: '贵阳', mom: 99.2, yoy: 94.3, avg: 94.8 }, { city: '昆明', mom: 99.0, yoy: 94.8, avg: 95.6 },
+      { city: '西安', mom: 99.3, yoy: 94.8, avg: 95.2 }, { city: '兰州', mom: 99.4, yoy: 94.6, avg: 95.1 },
+      { city: '西宁', mom: 99.6, yoy: 94.9, avg: 95.6 }, { city: '银川', mom: 99.5, yoy: 95.6, avg: 96.3 },
+      { city: '乌鲁木齐', mom: 99.5, yoy: 95.8, avg: 96.5 }, { city: '唐山', mom: 99.9, yoy: 96.3, avg: 96.5 },
+      { city: '秦皇岛', mom: 99.4, yoy: 94.5, avg: 95.0 }, { city: '包头', mom: 99.5, yoy: 94.8, avg: 95.2 },
+      { city: '丹东', mom: 99.4, yoy: 93.6, avg: 94.2 }, { city: '锦州', mom: 99.4, yoy: 95.5, avg: 96.1 },
+      { city: '吉林', mom: 99.5, yoy: 94.6, avg: 95.0 }, { city: '牡丹江', mom: 99.6, yoy: 93.4, avg: 94.0 },
+      { city: '无锡', mom: 99.6, yoy: 94.0, avg: 94.8 }, { city: '徐州', mom: 99.4, yoy: 93.2, avg: 93.8 },
+      { city: '扬州', mom: 99.5, yoy: 94.6, avg: 95.0 }, { city: '温州', mom: 99.4, yoy: 93.6, avg: 94.1 },
+      { city: '金华', mom: 99.4, yoy: 93.3, avg: 94.1 }, { city: '蚌埠', mom: 99.3, yoy: 94.8, avg: 95.3 },
+      { city: '安庆', mom: 99.5, yoy: 94.4, avg: 94.8 }, { city: '泉州', mom: 99.5, yoy: 93.3, avg: 94.2 },
+      { city: '九江', mom: 99.3, yoy: 96.0, avg: 96.5 }, { city: '赣州', mom: 99.6, yoy: 94.4, avg: 95.0 },
+      { city: '烟台', mom: 99.3, yoy: 95.1, avg: 95.9 }, { city: '济宁', mom: 99.0, yoy: 94.2, avg: 94.8 },
+      { city: '洛阳', mom: 99.8, yoy: 96.3, avg: 96.6 }, { city: '平顶山', mom: 99.8, yoy: 96.1, avg: 96.5 },
+      { city: '宜昌', mom: 99.5, yoy: 94.8, avg: 95.3 }, { city: '襄阳', mom: 99.5, yoy: 94.6, avg: 95.1 },
+      { city: '岳阳', mom: 99.5, yoy: 94.6, avg: 95.0 }, { city: '常德', mom: 99.3, yoy: 94.7, avg: 95.2 },
+      { city: '韶关', mom: 99.5, yoy: 94.6, avg: 95.3 }, { city: '湛江', mom: 99.4, yoy: 94.5, avg: 95.1 },
+      { city: '惠州', mom: 99.5, yoy: 94.3, avg: 94.8 }, { city: '桂林', mom: 99.8, yoy: 96.5, avg: 97.2 },
+      { city: '北海', mom: 99.6, yoy: 94.9, avg: 95.3 }, { city: '三亚', mom: 99.7, yoy: 96.1, avg: 96.8 },
+      { city: '泸州', mom: 99.7, yoy: 97.0, avg: 97.5 }, { city: '南充', mom: 99.4, yoy: 96.6, avg: 97.0 },
+      { city: '遵义', mom: 99.4, yoy: 94.8, avg: 95.3 }, { city: '大理', mom: 99.7, yoy: 94.9, avg: 95.2 }
+    ];
+
+    const nanningDistrictData = [
+      { name: '不使用预设', pricePerSqm: null, momChange: null, avgTotalPrice: null, saleRentYears: null, listings: null },
+      { name: '南宁市整体', pricePerSqm: 10079, momChange: 4.60, avgTotalPrice: 121, saleRentYears: 37, listings: 2935 },
+      { name: '青秀区', pricePerSqm: 13475, momChange: 2.49, avgTotalPrice: 173, saleRentYears: 43, listings: 1029 },
+      { name: '良庆区', pricePerSqm: 9859, momChange: -0.27, avgTotalPrice: null, saleRentYears: null, listings: null },
+      { name: '西乡塘区', pricePerSqm: 8089, momChange: 1.11, avgTotalPrice: 80, saleRentYears: 31, listings: 614 },
+      { name: '兴宁区', pricePerSqm: 7699, momChange: -1.00, avgTotalPrice: 93, saleRentYears: 30, listings: 324 },
+      { name: '江南区', pricePerSqm: 7690, momChange: -5.05, avgTotalPrice: 83, saleRentYears: 30, listings: 391 },
+      { name: '邕宁区', pricePerSqm: 7421, momChange: -7.39, avgTotalPrice: null, saleRentYears: null, listings: null },
+      { name: '横州市', pricePerSqm: 5573, momChange: 2.09, avgTotalPrice: null, saleRentYears: null, listings: null },
+      { name: '武鸣区', pricePerSqm: 4700, momChange: -3.25, avgTotalPrice: 51, saleRentYears: 26, listings: 30 },
+      { name: '宾阳县', pricePerSqm: null, momChange: null, avgTotalPrice: null, saleRentYears: null, listings: null },
+      { name: '上林县', pricePerSqm: null, momChange: null, avgTotalPrice: null, saleRentYears: null, listings: null },
+      { name: '马山县', pricePerSqm: null, momChange: null, avgTotalPrice: null, saleRentYears: null, listings: null },
+      { name: '隆安县', pricePerSqm: null, momChange: null, avgTotalPrice: null, saleRentYears: null, listings: null }
+    ];
+
+    const defaults = {
+      income: 15,
+      price: 90,
+      rent: 2000,
+      areaSize: 90,
+      totalUnits: 1000,
+      listingUnits: 50,
+      cityListings: 13200,
+      citySales: 1000
+    };
+
+    const fields = Object.keys(defaults);
+    const state = {};
+    const colorStyles = {
+      green: {
+        badge: 'bg-emerald-100 text-emerald-700',
+        card: 'border-emerald-200',
+        text: 'text-emerald-700'
+      },
+      blue: {
+        badge: 'bg-sky-100 text-sky-700',
+        card: 'border-sky-200',
+        text: 'text-sky-700'
+      },
+      yellow: {
+        badge: 'bg-amber-100 text-amber-700',
+        card: 'border-amber-200',
+        text: 'text-amber-700'
+      },
+      red: {
+        badge: 'bg-rose-100 text-rose-700',
+        card: 'border-rose-200',
+        text: 'text-rose-700'
+      },
+      neutral: {
+        badge: 'bg-slate-100 text-slate-700',
+        card: 'border-slate-200',
+        text: 'text-slate-700'
+      }
+    };
+
+    function getNumber(id) {
+      const value = Number(document.getElementById(id).value);
+      return Number.isFinite(value) && value > 0 ? value : 0;
+    }
+
+    function safeDivide(numerator, denominator) {
+      if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator <= 0) return null;
+      return numerator / denominator;
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(Math.max(value, min), max);
+    }
+
+    function estimateMacroMonths(data) {
+      const monthlyPressure = Math.max(0, 100 - data.mom) * 10;
+      const yearlyPressure = Math.max(0, 100 - data.yoy) * 1.2;
+      const reboundCredit = Math.max(0, data.mom - 100) * 8;
+      return clamp(8 + monthlyPressure + yearlyPressure - reboundCredit, 4, 30);
+    }
+
+    function getSelectedCityData() {
+      const city = document.getElementById('citySelect').value;
+      return cityMarketData.find((item) => item.city === city) || cityMarketData[0];
+    }
+
+    function updateCityDisplay() {
+      const data = getSelectedCityData();
+      document.getElementById('cityMom').textContent = data.mom.toFixed(1);
+      document.getElementById('cityYoy').textContent = data.yoy.toFixed(1);
+      document.getElementById('cityAvg').textContent = data.avg.toFixed(1);
+    }
+
+    function applyMacroEstimate() {
+      const auto = document.getElementById('useAutoMacro').checked;
+      const listingsInput = document.getElementById('cityListings');
+      const salesInput = document.getElementById('citySales');
+      listingsInput.readOnly = auto;
+      salesInput.readOnly = auto;
+      listingsInput.classList.toggle('bg-slate-100', auto);
+      salesInput.classList.toggle('bg-slate-100', auto);
+      updateCityDisplay();
+
+      if (auto) {
+        const months = estimateMacroMonths(getSelectedCityData());
+        salesInput.value = 1000;
+        listingsInput.value = Math.round(months * 1000);
+      }
+
+      calculate();
+    }
+
+    function getSelectedDistrictData() {
+      const name = document.getElementById('nanningDistrictSelect').value;
+      return nanningDistrictData.find((item) => item.name === name) || nanningDistrictData[0];
+    }
+
+    function applyDistrictPreset() {
+      const data = getSelectedDistrictData();
+      const info = document.getElementById('districtInfo');
+      const area = getNumber('areaSize') || defaults.areaSize;
+
+      if (!data.pricePerSqm) {
+        info.innerHTML = '当前未使用区县预设。宾阳县、上林县、马山县、隆安县暂无可核验的近月区县级挂牌行情，建议保留手动输入。';
+        calculate();
+        return;
+      }
+
+      const estimatedPrice = data.pricePerSqm * area / 10000;
+      document.getElementById('price').value = estimatedPrice.toFixed(1);
+      if (data.saleRentYears) {
+        const estimatedRent = estimatedPrice * 10000 / (data.saleRentYears * 12);
+        document.getElementById('rent').value = Math.round(estimatedRent / 50) * 50;
+      }
+      if (data.listings) {
+        document.getElementById('listingUnits').value = data.listings;
+      }
+
+      info.innerHTML =
+        '<strong class="text-emerald-800">' + data.name + '</strong>：2026年3月二手住宅均价约 ' +
+        data.pricePerSqm.toLocaleString('zh-CN') + ' 元/㎡，环比 ' +
+        data.momChange.toFixed(2) + '%，平均总价' +
+        (data.avgTotalPrice ? '约 ' + data.avgTotalPrice + ' 万' : '暂无可核验数据') +
+        '，售租比' +
+        (data.saleRentYears ? '约 ' + data.saleRentYears + ' 年' : '暂无可核验数据') +
+        '，区域挂牌' +
+        (data.listings ? '约 ' + data.listings + ' 套' : '暂无可核验数据') +
+        '。已按 ' + area +
+        '㎡ 自动估算总价' +
+        (data.saleRentYears ? '和月租金' : '；月租金保留原输入') +
+        '；区域挂牌数仅作压力参考，不等同于具体小区挂牌率。';
+
+      calculate();
+    }
+
+    function classifyPIR(value) {
+      if (value === null) return { label: '待计算', color: 'neutral', score: 0, note: '请输入有效的房屋总价和家庭年收入。' };
+      if (value < 3) return { label: '过低偏离', color: 'yellow', score: 65, note: '价格显著低于收入支撑线，需要额外核验房龄、产权、位置或特殊风险。' };
+      if (value <= 6) return { label: '属于安全区间 / 较便宜', color: 'green', score: 95, note: '收入覆盖能力较好，购房压力相对可控。' };
+      if (value <= 9) return { label: '正常区间', color: 'blue', score: 78, note: '价格处于多数家庭可讨论区间，需结合贷款压力继续判断。' };
+      if (value <= 12) return { label: '偏贵 / 有泡沫', color: 'yellow', score: 48, note: '房价开始明显透支收入，需要更谨慎地比较替代房源。' };
+      return { label: '严重高估 / 泡沫明显', color: 'red', score: 18, note: '收入支撑偏弱，抗跌和现金流安全边际较低。' };
+    }
+
+    function classifyRPR(value) {
+      if (value === null) return { label: '待计算', color: 'neutral', score: 0, note: '请输入有效的房屋总价和预计月租金。' };
+      if (value < 200) return { label: '极高理财价值', color: 'green', score: 100, note: '租金回收周期短，租金收益对价格有较强支撑。' };
+      if (value <= 300) return { label: '有较强理财属性', color: 'green', score: 88, note: '租金表现不错，兼具居住和一定收益属性。' };
+      if (value <= 400) return { label: '刚需可入 / 无理财属性', color: 'blue', score: 68, note: '更偏居住消费，投资回报一般。' };
+      if (value <= 500) return { label: '偏高 / 投资不划算', color: 'yellow', score: 42, note: '租金对房价支撑不足，投资视角吸引力偏弱。' };
+      return { label: '严重泡沫', color: 'red', score: 16, note: '租售比压力很大，价格与租金收益明显脱节。' };
+    }
+
+    function classifyCR(value) {
+      if (value === null) return { label: '待计算', color: 'neutral', score: 0, note: '请输入有效的城市挂牌量和月均去化量。' };
+      if (value < 6) return { label: '供不应求', color: 'green', score: 92, note: '库存消化速度快，市场流动性相对健康。' };
+      if (value <= 24) return { label: '市场稳定状态', color: 'blue', score: 72, note: '供需处于可观察区间，成交速度取决于价格和房源质量。' };
+      return { label: '严重过剩 / 供大于求', color: 'red', score: 20, note: '库存消化周期过长，议价和下行压力通常更明显。' };
+    }
+
+    function classifyListingRate(value) {
+      if (value === null) return { color: 'neutral', score: 0 };
+      if (value <= 3) return { color: 'green', score: 88 };
+      if (value <= 8) return { color: 'blue', score: 70 };
+      if (value <= 15) return { color: 'yellow', score: 45 };
+      return { color: 'red', score: 20 };
+    }
+
+    function setMetric(cardId, badgeId, valueId, noteId, value, label, color, note) {
+      const card = document.getElementById(cardId);
+      const badge = document.getElementById(badgeId);
+      const valueEl = document.getElementById(valueId);
+      const noteEl = noteId ? document.getElementById(noteId) : null;
+      const styles = colorStyles[color] || colorStyles.neutral;
+
+      card.className = card.className.replace(/border-(emerald|sky|amber|rose|slate)-200/g, '').trim() + ' ' + styles.card;
+      badge.className = 'rounded-full px-3 py-1 text-xs font-black ' + styles.badge;
+      valueEl.className = 'text-5xl font-black ' + styles.text;
+      badge.textContent = label;
+      valueEl.textContent = value;
+      if (noteEl) noteEl.textContent = note;
+    }
+
+    function calculate() {
+      fields.forEach((field) => {
+        state[field] = getNumber(field);
+      });
+
+      const pirRaw = safeDivide(state.price, state.income);
+      const rprRaw = safeDivide(state.price * 10000, state.rent);
+      const lrRaw = safeDivide(state.listingUnits * 100, state.totalUnits);
+      const crRaw = safeDivide(state.cityListings, state.citySales);
+
+      const pir = classifyPIR(pirRaw);
+      const rpr = classifyRPR(rprRaw);
+      const lr = classifyListingRate(lrRaw);
+      const cr = classifyCR(crRaw);
+
+      setMetric('cardPIR', 'pirBadge', 'pirValue', 'pirNote', pirRaw === null ? '-' : pirRaw.toFixed(1), pir.label, pir.color, pir.note);
+      setMetric('cardRPR', 'rprBadge', 'rprValue', 'rprNote', rprRaw === null ? '-' : rprRaw.toFixed(0), rpr.label, rpr.color, rpr.note);
+      setMetric('cardLR', 'lrBadge', 'lrValue', null, lrRaw === null ? '-' : lrRaw.toFixed(1) + '%', '反映小区抛售情绪', lr.color, '');
+      setMetric('cardCR', 'crBadge', 'crValue', 'crNote', crRaw === null ? '-' : crRaw.toFixed(1), cr.label, cr.color, cr.note);
+
+      const validScores = [pir, rpr, lr, cr].map((item) => item.score).filter((score) => score > 0);
+      const healthScore = validScores.length ? Math.round(validScores.reduce((sum, score) => sum + score, 0) / validScores.length) : 0;
+      const health = getHealthLabel(healthScore);
+
+      document.getElementById('healthScore').textContent = healthScore || '--';
+      document.getElementById('healthLabel').textContent = health.label;
+      document.getElementById('healthLabel').className = 'mt-1 text-sm font-semibold ' + health.className;
+      document.getElementById('summaryText').textContent = buildSummary(healthScore, pir, rpr, lrRaw, cr);
+
+      return {
+        pirRaw,
+        rprRaw,
+        lrRaw,
+        crRaw,
+        pir,
+        rpr,
+        lr,
+        cr,
+        healthScore,
+        healthLabel: health.label
+      };
+    }
+
+    function getHealthLabel(score) {
+      if (!score) return { label: '等待输入', className: 'text-slate-300' };
+      if (score >= 82) return { label: '健康度较高', className: 'text-emerald-200' };
+      if (score >= 62) return { label: '整体可观察', className: 'text-sky-200' };
+      if (score >= 42) return { label: '存在明显压力', className: 'text-amber-200' };
+      return { label: '风险偏高', className: 'text-rose-200' };
+    }
+
+    function buildSummary(score, pir, rpr, lrRaw, cr) {
+      if (!score) return '请至少填入有效的价格、收入、租金和市场数据，系统会生成综合判断。';
+      const lrText = lrRaw === null ? '挂牌压力暂不可计算' : '小区挂牌率为 ' + lrRaw.toFixed(1) + '%';
+      const city = document.getElementById('citySelect').value || '所选城市';
+      const sourceMode = document.getElementById('useAutoMacro').checked ? '国家统计局 70 城二手住宅价格指数估算' : '用户手动输入';
+      return '当前综合健康指数为 ' + score + ' 分。收入维度判断为“' + pir.label + '”，租金维度判断为“' + rpr.label + '”，' + lrText + '，' + city + '宏观流通维度为“' + cr.label + '”。宏观口径：' + sourceMode + '。建议把这个结果作为初筛，再叠加房龄、学区、楼层、物业、成交价差和贷款现金流压力。';
+    }
+
+    function saveSnapshot() {
+      const result = calculate();
+      if (!result.healthScore) return;
+      const history = getHistory();
+      history.unshift({
+        date: new Date().toLocaleString('zh-CN', { hour12: false }),
+        healthScore: result.healthScore,
+        label: result.healthLabel,
+        pir: result.pirRaw === null ? '-' : result.pirRaw.toFixed(1),
+        rpr: result.rprRaw === null ? '-' : result.rprRaw.toFixed(0),
+        lr: result.lrRaw === null ? '-' : result.lrRaw.toFixed(1) + '%',
+        cr: result.crRaw === null ? '-' : result.crRaw.toFixed(1)
+      });
+      localStorage.setItem('valuation-xray-history', JSON.stringify(history.slice(0, 6)));
+      renderHistory();
+    }
+
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem('valuation-xray-history')) || [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      const history = getHistory();
+      if (!history.length) {
+        list.innerHTML = '<p class="rounded-xl border border-dashed border-slate-200 px-4 py-3 text-sm text-slate-400">暂无历史记录</p>';
+        return;
+      }
+      list.innerHTML = history.map((item) => (
+        '<div class="grid gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm md:grid-cols-[1.2fr_0.8fr_1fr] md:items-center">' +
+          '<div><strong class="text-slate-900">' + item.healthScore + '分 · ' + item.label + '</strong><p class="mt-0.5 text-xs text-slate-400">' + item.date + '</p></div>' +
+          '<div class="font-semibold text-slate-600">收入比 ' + item.pir + ' / 租售比 ' + item.rpr + '</div>' +
+          '<div class="font-semibold text-slate-600">挂牌率 ' + item.lr + ' / 流通 ' + item.cr + '月</div>' +
+        '</div>'
+      )).join('');
+    }
+
+    fields.forEach((field) => {
+      document.getElementById(field).addEventListener('input', calculate);
+      document.getElementById(field).addEventListener('change', calculate);
+    });
+
+    cityMarketData.forEach((item) => {
+      const option = document.createElement('option');
+      option.value = item.city;
+      option.textContent = item.city;
+      document.getElementById('citySelect').appendChild(option);
+    });
+    document.getElementById('citySelect').value = '北京';
+    document.getElementById('citySelect').addEventListener('change', applyMacroEstimate);
+    document.getElementById('useAutoMacro').addEventListener('change', applyMacroEstimate);
+
+    nanningDistrictData.forEach((item) => {
+      const option = document.createElement('option');
+      option.value = item.name;
+      option.textContent = item.name;
+      document.getElementById('nanningDistrictSelect').appendChild(option);
+    });
+    document.getElementById('nanningDistrictSelect').addEventListener('change', applyDistrictPreset);
+    document.getElementById('areaSize').addEventListener('input', applyDistrictPreset);
+    document.getElementById('areaSize').addEventListener('change', applyDistrictPreset);
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      fields.forEach((field) => {
+        document.getElementById(field).value = defaults[field];
+      });
+      document.getElementById('nanningDistrictSelect').value = '不使用预设';
+      document.getElementById('citySelect').value = '北京';
+      document.getElementById('useAutoMacro').checked = true;
+      applyDistrictPreset();
+      applyMacroEstimate();
+    });
+
+    document.getElementById('saveBtn').addEventListener('click', saveSnapshot);
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      localStorage.removeItem('valuation-xray-history');
+      renderHistory();
+    });
+
+    applyMacroEstimate();
+    renderHistory();
+  </script>
+</body>
+</html>
