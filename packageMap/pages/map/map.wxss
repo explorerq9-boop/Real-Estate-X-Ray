@@ -332,3 +332,11 @@
   font-size: 21rpx;
   line-height: 1.6;
 }
+
+.detailEmpty {
+  display: block;
+  padding: 20rpx 0 4rpx;
+  color: rgba(148, 163, 184, 0.9);
+  font-size: 24rpx;
+  text-align: center;
+}

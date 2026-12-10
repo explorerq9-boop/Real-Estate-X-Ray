@@ -205,7 +205,7 @@
     <view wx:if="{{history.length === 0}}" class="empty">暂无历史记录</view>
     <view wx:for="{{history}}" wx:key="date" class="historyItem">
       <text class="historyMain">{{item.healthScore}}分 · {{item.label}}</text>
-      <text class="historyMeta">{{item.date}}</text>
+      <text class="historyMeta">{{item.date}}<block wx:if="{{item.city}}"> · {{item.city}}{{item.district ? ' ' + item.district : ''}} · 总价 {{item.price}} 万</block></text>
       <text class="historyMeta">收入比 {{item.pir}} / 租售比 {{item.rpr}} / 挂牌率 {{item.lr}} / 流通 {{item.cr}}月</text>
     </view>
     </view>

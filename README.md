@@ -17,3 +17,28 @@
 - 微信小程序原生框架 (WXML / WXSS / JavaScript)
 - 原生 Canvas 2D 自定义地图投影与热力染色引擎
 - 数据来源：国家统计局 70 城二手房指数及第三方公开平台二手房行情
+
+## 📁 目录结构
+
+```
+pages/index/            首页：输入、测算、历史记录（主包）
+utils/marketData.js     70 城指数 + 11 城区县行情，全局唯一数据源
+utils/metrics.js        指标计算与评级（纯函数，可单测）
+packageMap/             热力图分包（首页空闲时预下载）
+  pages/map/            热力图页
+  utils/mapRenderer.js  Canvas 2D 投影、绘制、多边形命中检测
+  mapData/              各城市区县 GeoJSON
+tests/                  Node 单测（不参与小程序打包）
+```
+
+## 🧪 本地测试
+
+需要 Node 18+，无需安装依赖：
+
+```bash
+npm test
+```
+
+## 🔄 更新行情数据
+
+只需修改 `utils/marketData.js`。新增城市时：在 `districtPresetMap` 中加入区县数据，在 `packageMap/mapData/` 放入同名 GeoJSON，并在 `packageMap/pages/map/map.js` 的 `GEO_LOADERS` 中加一行静态 `require`（`npm test` 会检查这三处是否一致）。

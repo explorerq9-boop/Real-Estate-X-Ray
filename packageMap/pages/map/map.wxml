@@ -29,7 +29,8 @@
       type="2d"
       id="mapCanvas"
       class="mapCanvas"
-      bindtouchstart="onMapTap"
+      bindtouchstart="onMapTouchStart"
+      bindtouchend="onMapTouchEnd"
     ></canvas>
     <!-- 加载中遮罩 -->
     <view wx:if="{{loading}}" class="mapLoading">
@@ -55,7 +56,8 @@
           <text class="detailStatValue {{selectedDistrict.momColor}}">{{selectedDistrict.momText}}</text>
         </view>
       </view>
-      <button class="detailBtn" bindtap="useThisDistrict">使用该区县数据测算 →</button>
+      <button wx:if="{{selectedDistrict.pricePerSqm}}" class="detailBtn" bindtap="useThisDistrict">使用该区县数据测算 →</button>
+      <text wx:else class="detailEmpty">该区县暂无行情数据</text>
     </view>
   </view>
 
@@ -87,6 +89,6 @@
 
   <!-- 数据来源 -->
   <view class="mapFooter">
-    <text class="mapSource">数据来源：中国房价行情平台公开行情页 · 仅作辅助参考，非官方数据</text>
+    <text class="mapSource">数据来源：{{sourceName}} · {{dataDate}} · 仅作辅助参考，非官方数据</text>
   </view>
 </view>

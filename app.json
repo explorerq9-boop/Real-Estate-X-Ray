@@ -1,7 +1,6 @@
 {
   "pages": [
-    "pages/index/index",
-    "pages/map/map"
+    "pages/index/index"
   ],
   "window": {
     "navigationBarTitleText": "房产体检器",
@@ -11,5 +10,22 @@
   },
   "style": "v2",
   "sitemapLocation": "sitemap.json",
-  "lazyCodeLoading": "requiredComponents"
+  "lazyCodeLoading": "requiredComponents",
+  "subpackages": [
+    {
+      "root": "packageMap",
+      "name": "map",
+      "pages": [
+        "pages/map/map"
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/index/index": {
+      "network": "all",
+      "packages": [
+        "map"
+      ]
+    }
+  }
 }
